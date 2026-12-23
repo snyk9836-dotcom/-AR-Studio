@@ -33,10 +33,17 @@ jobs:
 
       - name: Build APK
         run: |
+          set -o pipefail
           cd "$PROJECT_DIR"
-          gradle :arlangx-core:test :app:assembleDebug --no-daemon --stacktrace
+          gradle :arlangx-core:test :app:assembleDebug --no-daemon 2>&1 | tee "$GITHUB_WORKSPACE/build.log"
           mkdir -p "$GITHUB_WORKSPACE/dist"
           cp app/build/outputs/apk/debug/app-debug.apk "$GITHUB_WORKSPACE/dist/AR-Studio.apk"
+
+      - name: Show error
+        if: failure()
+        run: |
+          msg=$( { grep -E '^e: |error:' build.log | head -n 20; grep -A 20 'What went wrong' build.log | head -n 30; } | sed 's/%/%25/g' | awk '{printf "%s%%0A", $0}' )
+          echo "::error title=Build error::$msg"
 
       - uses: actions/upload-artifact@v4
         with:
